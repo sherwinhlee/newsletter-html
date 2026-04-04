@@ -295,7 +295,11 @@ with left_col:
             use_container_width=True,
         )
 
-        # Print / Save as PDF trigger via a tiny helper page injected inline
+        # Print / Save as PDF — build a standalone page, then open it via a
+        # Blob URL (data: URIs are blocked by modern browsers for new-tab nav).
+        import json
+        import streamlit.components.v1 as components
+
         PRINT_PAGE = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -318,22 +322,37 @@ with left_col:
 </body>
 </html>"""
 
-        # Encode for data URI so we can open it in a new tab via JS
-        import base64
-        b64 = base64.b64encode(PRINT_PAGE.encode("utf-8")).decode("ascii")
-        data_uri = f"data:text/html;base64,{b64}"
+        # json.dumps safely escapes all quotes, backslashes, and newlines so
+        # the full HTML embeds cleanly as a JS string literal.
+        escaped_html = json.dumps(PRINT_PAGE)
 
-        st.markdown(
+        components.html(
             f"""
-            <a href="{data_uri}" target="_blank" style="text-decoration:none;">
-              <button style="width:100%;padding:.6rem 1.6rem;border-radius:9px;
-                             background:#e8f0fe;color:#0f3460;border:1.5px solid #c5d5f5;
-                             font-size:.95rem;font-weight:500;cursor:pointer;margin-top:.5rem;">
-                🖨️ Open Print / PDF View
-              </button>
-            </a>
+            <script>
+              function openPrintView() {{
+                const htmlContent = {escaped_html};
+                const blob = new Blob([htmlContent], {{ type: 'text/html' }});
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank');
+              }}
+            </script>
+            <button onclick="openPrintView()" style="
+              width: 100%;
+              padding: .6rem 1.6rem;
+              border-radius: 9px;
+              background: #e8f0fe;
+              color: #0f3460;
+              border: 1.5px solid #c5d5f5;
+              font-size: .95rem;
+              font-weight: 500;
+              cursor: pointer;
+              font-family: sans-serif;
+              margin-top: .25rem;
+            ">
+              🖨️ Open Print / PDF View
+            </button>
             """,
-            unsafe_allow_html=True,
+            height=60,
         )
         st.caption("Opens a new tab with a Print button. In the browser print dialog, choose 'Save as PDF'.")
 
