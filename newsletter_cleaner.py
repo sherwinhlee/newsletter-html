@@ -11,6 +11,7 @@ Usage:
 """
 
 import re
+import os
 import streamlit as st
 import anthropic
 
@@ -199,20 +200,9 @@ def strip_markdown_fences(text: str) -> str:
 left_col, right_col = st.columns([1, 1], gap="large")
 
 with left_col:
-    # ── Step 1 – API key ──────────────────────────────────────────────────────
-    st.markdown('<div class="step-label">Step 1 — Anthropic API Key</div>', unsafe_allow_html=True)
-    api_key_input = st.text_input(
-        "API Key",
-        type="password",
-        placeholder="sk-ant-…",
-        label_visibility="collapsed",
-        help="Your Anthropic API key. Never stored — only used for this session.",
-    )
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ── Step 2 – HTML input ───────────────────────────────────────────────────
-    st.markdown('<div class="step-label">Step 2 — Provide the Email HTML</div>', unsafe_allow_html=True)
+    # ── Step 1 – HTML input ───────────────────────────────────────────────────
+    st.markdown('<div class="step-label">Step 1 — Provide the Email HTML</div>', unsafe_allow_html=True)
 
     input_tab_upload, input_tab_paste = st.tabs(["📂 Upload file", "📋 Paste HTML"])
 
@@ -244,8 +234,8 @@ with left_col:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # ── Step 3 – Process ─────────────────────────────────────────────────────
-    st.markdown('<div class="step-label">Step 3 — Clean & Preview</div>', unsafe_allow_html=True)
+    # ── Step 2 – Process ─────────────────────────────────────────────────────
+    st.markdown('<div class="step-label">Step 2 — Clean & Preview</div>', unsafe_allow_html=True)
     run_btn = st.button("🧹 Clean Newsletter HTML", use_container_width=True)
 
     # ── Session state ─────────────────────────────────────────────────────────
@@ -255,8 +245,9 @@ with left_col:
         st.session_state.error_msg = None
 
     if run_btn:
+        api_key_input = os.getenv("ANTHROPIC_API_KEY")
         if not api_key_input:
-            st.error("Please enter your Anthropic API key.")
+            st.error("There is an error with the Anthropic credentials. Please reach out to the developer.")
         elif not raw_html:
             st.error("Please upload or paste an HTML file first.")
         else:
@@ -391,7 +382,7 @@ st.markdown(
     """
     <hr style="border:none;border-top:1px solid #e2e8f0;margin-bottom:1rem;">
     <p style="color:#94a3b8;font-size:.8rem;text-align:center;">
-      Powered by Claude claude-sonnet-4-6 · Your API key is never stored · HTML is processed in-memory only
+      Powered by Claude claude-sonnet-4-6 · HTML is never stored and processed in-memory only
     </p>
     """,
     unsafe_allow_html=True,
